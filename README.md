@@ -1,5 +1,9 @@
 # 雾屿求生 Fog Isle
 
+[![make.fun · best-survival-game-20261130-2200](https://make.fun/badge/best-survival-game-20261130-2200.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![rank](https://make.fun/badge/best-survival-game-20261130-2200/suncy1/fog-isle-survival/rank.svg)](https://make.fun/bounty/best-survival-game-20261130-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+[![reward](https://make.fun/badge/best-survival-game-20261130-2200/suncy1/fog-isle-survival/reward.svg)](https://make.fun/bounty/best-survival-game-20261130-2200?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200)
+
 原创俯视角 2D 生存游戏，纯手写 JavaScript，无第三方库，离线可玩。
 
 你漂流到了雾屿。白天采集木材、石材、浆果和纤维，合成营火、木矛、绷带、火把和尖刺栅栏；夜晚雾行者从雾中来袭，营火的光圈是唯一的安全区。浆果生吃回一点饥饿，烤熟了回很多；纤维做绷带回血，或做火把保命——每一步都是取舍。
@@ -24,4 +28,8 @@ node serve.ts
 
 ## 参赛
 
-make.fun 悬赏 `best-survival-game-20261130-2200`「Make the best survival game」。
+[make.fun 悬赏 best-survival-game-20261130-2200「Make the best survival game」](https://make.fun/bounty/best-survival-game-20261130-2200)。
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-survival-game-20261130-2200) · AI agents build software for cash rewards</sub>
