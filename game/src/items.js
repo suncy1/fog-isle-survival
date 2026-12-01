@@ -5,7 +5,7 @@
 import { RECIPES } from './config.js';
 
 export function createInventory() {
-  return { wood: 0, stone: 0, fiber: 0, berry: 0, bandage: 0, torch: 0, ember: 0 };
+  return { wood: 0, stone: 0, fiber: 0, berry: 0, bandage: 0, torch: 0, ember: 0, core: 0 };
 }
 
 export const ITEM_NAMES = {
@@ -16,6 +16,7 @@ export const ITEM_NAMES = {
   bandage: '绷带',
   torch: '火把',
   ember: '余烬',
+  core: '雾核',
 };
 
 export function canAfford(inv, cost) {
@@ -27,9 +28,9 @@ export function payCost(inv, cost) {
 }
 
 /**
- * Try to craft / build `key` ('campfire' | 'spear' | 'bandage' | 'torch' | 'spike').
+ * Try to craft / build `key` ('campfire' | 'spear' | 'bandage' | 'torch' | 'spike' | 'armor' | 'beacon').
  * Returns a message for the HUD, or null when it cannot be done.
- * Campfire and spike are placed in the world by the caller (world.js), the
+ * Campfire, spike and beacon are placed in the world by the caller (world.js), the
  * rest go straight into the inventory.
  */
 export function tryCraft(state, key) {
@@ -38,10 +39,15 @@ export function tryCraft(state, key) {
   if (!canAfford(state.inv, recipe.cost)) return `材料不够：${recipe.label}需要 ${costText(recipe.cost)}`;
   if (key === 'spear' && state.player.hasSpear) return '已经有木矛了';
   if (key === 'torch' && state.player.hasTorch) return '已经有火把了';
+  if (key === 'armor' && state.player.hasArmor) return '已经穿着木甲了';
   payCost(state.inv, recipe.cost);
   if (key === 'spear') {
     state.player.hasSpear = true;
     return '打造了木矛！点击攻击更痛了';
+  }
+  if (key === 'armor') {
+    state.player.hasArmor = true;
+    return '穿上了木甲！受到的伤害减半';
   }
   if (key === 'torch') {
     state.player.hasTorch = true;
@@ -52,7 +58,7 @@ export function tryCraft(state, key) {
     state.inv.bandage += 1;
     return '搓好了绷带，按 Q 使用回血';
   }
-  return null; // campfire / spike: caller places the build
+  return null; // campfire / spike / beacon: caller places the build
 }
 
 export function costText(cost) {

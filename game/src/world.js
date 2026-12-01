@@ -11,6 +11,7 @@ import { updateCreature, spawnEdgeCreature, creatureDrops } from './creatures.js
 export const EVENT_HURT = 1;
 export const EVENT_OVER = 2;
 export const EVENT_KILL = 4;
+export const EVENT_WIN = 8;
 
 function scatterNodes(random) {
   const nodes = [];
@@ -48,6 +49,8 @@ export function createWorld(seed) {
     message: '漂流到了雾屿。白天采集，夜晚守火。',
     messageTimer: 6,
     gameOver: false,
+    won: false,
+    shake: 0,
     elapsed: 0,
   };
   return world;
@@ -84,10 +87,10 @@ export function placeBuild(world, kind) {
   const a = p.facing;
   const x = p.x + Math.cos(a) * 56;
   const y = p.y + Math.sin(a) * 56;
-  const hp = kind === 'campfire' ? 999 : 60;
+  const hp = kind === 'campfire' || kind === 'beacon' ? 999 : 60;
   world.builds.push({ kind, x, y, hp, flicker: world.random() * 10 });
   world.built += 1;
-  burst(world, x, y, kind === 'campfire' ? '#ff9a3c' : '#c9a86a', 10);
+  burst(world, x, y, kind === 'campfire' ? '#ff9a3c' : kind === 'beacon' ? '#ffd23c' : '#c9a86a', 10);
 }
 
 /** Advance the simulation one fixed step. `ctl` carries the frame's input. */
@@ -132,12 +135,17 @@ export function stepWorld(world, dt, ctl) {
   }
   if (ctl.gathering) gatherTick(world, dt);
 
-  // Night spawns: stalkers at night, a wisp or two at dusk.
+  // Night spawns: stalkers at night, a wisp or two at dusk. From day 2 the
+  // fog also sends fast Mist Hounds in packs.
   world.spawnTimer -= dt;
   if (world.spawnTimer <= 0) {
     if (night) {
       const want = world.dayNight.day >= 2 ? 2 : 1;
       for (let i = 0; i < want; i += 1) spawnEdgeCreature(world, 'stalker');
+      if (world.dayNight.day >= 2) {
+        spawnEdgeCreature(world, 'hound');
+        if (world.dayNight.day >= 3) spawnEdgeCreature(world, 'hound');
+      }
       world.spawnTimer = 7 + world.random() * 5;
     } else if (world.dayNight.timeOfDay > 0.45) {
       spawnEdgeCreature(world, 'wisp');
@@ -150,14 +158,25 @@ export function stepWorld(world, dt, ctl) {
   // Creatures.
   for (const c of world.creatures) {
     if (c.hp <= 0) continue;
-    if (updateCreature(world, c, dt, night) === 'hurt') events |= EVENT_HURT;
+    if (updateCreature(world, c, dt, night) === 'hurt') {
+      events |= EVENT_HURT;
+      world.shake = 10;
+    }
   }
   world.creatures = world.creatures.filter((c) => c.hp > 0);
   world.builds = world.builds.filter((b) => b.hp > 0);
+  world.shake = Math.max(0, world.shake - dt * 26);
+
+  // Lighting the beacon wins the game: the fog lifts.
+  if (!world.won && world.builds.some((b) => b.kind === 'beacon')) {
+    world.won = true;
+    events |= EVENT_WIN;
+  }
 
   // Warmth: standing in firelight at night slowly heals and steadies hunger.
   const nearFire = world.builds.some(
-    (b) => b.kind === 'campfire' && Math.hypot(b.x - p.x, b.y - p.y) < 170,
+    (b) => (b.kind === 'campfire' && Math.hypot(b.x - p.x, b.y - p.y) < 170)
+      || (b.kind === 'beacon' && Math.hypot(b.x - p.x, b.y - p.y) < 260),
   );
   if (nearFire && night) {
     p.hp = Math.min(100, p.hp + 1.6 * dt);

@@ -33,8 +33,8 @@ export function drawHud(ctx, state, screen, best) {
   panel(ctx, 14, 12, 268, 66);
   bar(ctx, 26, 22, 244, 18, p.hp / 100, '#e5534b', '生命', Math.ceil(p.hp));
   bar(ctx, 26, 48, 244, 18, p.hunger / 100, '#f2a93c', '饥饿', Math.ceil(p.hunger));
-  // Top-right: day clock + weather + score.
-  panel(ctx, 1280 - 282, 12, 268, 66);
+  // Top-right: day clock + weather + score + objective.
+  panel(ctx, 1280 - 282, 12, 268, 88);
   ctx.fillStyle = PALETTE.hudText;
   ctx.font = `bold 17px ${FONT}`;
   ctx.textAlign = 'right';
@@ -42,8 +42,10 @@ export function drawHud(ctx, state, screen, best) {
   ctx.fillStyle = isNight(state.dayNight) ? '#ffb3a8' : PALETTE.hudMuted;
   ctx.font = `14px ${FONT}`;
   ctx.fillText(`${clock.phase} · ${state.dayNight.weatherName} · 击杀 ${state.kills} · 建造 ${state.built}`, 1280 - 26, 60);
-  // Bottom: backpack — wood / stone / fibre / berry / bandage / torch / ember.
-  const items = ['wood', 'stone', 'fiber', 'berry', 'bandage', 'torch', 'ember'];
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillText(`目标：雾核 ${state.inv.core || 0}/5 · 点亮灯塔获胜`, 1280 - 26, 84);
+  // Bottom: backpack — wood / stone / fibre / berry / bandage / torch / ember / core.
+  const items = ['wood', 'stone', 'fiber', 'berry', 'bandage', 'torch', 'ember', 'core'];
   const bw = 62;
   const totalW = items.length * (bw + 6) - 6;
   const bx = (1280 - totalW) / 2;
@@ -58,11 +60,11 @@ export function drawHud(ctx, state, screen, best) {
     ctx.fillText(`${ITEM_NAMES[key]} ×${state.inv[key] || 0}`, x, 720 - 20);
   });
   // Crafting strip, left-bottom.
-  panel(ctx, 14, 720 - 132, 300, 54);
+  panel(ctx, 14, 720 - 132, 430, 54);
   ctx.fillStyle = PALETTE.hudText;
   ctx.font = `bold 13px ${FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText('合成：1 营火  2 木矛  3 绷带  4 火把  5 尖刺', 26, 720 - 112);
+  ctx.fillText('合成：1 营火  2 木矛  3 绷带  4 火把  5 尖刺  6 木甲  7 灯塔', 26, 720 - 112);
   ctx.fillStyle = PALETTE.hudMuted;
   ctx.font = `12px ${FONT}`;
   ctx.fillText('E 吃浆果 · R 靠火烤浆果 · Q 用绷带 · Shift 冲刺', 26, 720 - 92);
@@ -80,15 +82,15 @@ export function drawHud(ctx, state, screen, best) {
   if (state.showCraft) {
     ctx.fillStyle = 'rgba(8, 14, 10, 0.72)';
     ctx.fillRect(0, 0, 1280, 720);
-    panel(ctx, 390, 140, 500, 410);
+    panel(ctx, 390, 120, 500, 470);
     ctx.fillStyle = PALETTE.hudText;
     ctx.font = `bold 22px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('合成 / 建造', 640, 192);
+    ctx.fillText('合成 / 建造', 640, 172);
     ctx.font = `14px ${FONT}`;
     ctx.fillStyle = PALETTE.hudMuted;
-    ctx.fillText('按 1–5 选择，按 C 或 Esc 关闭', 640, 216);
-    let y = 248;
+    ctx.fillText('按 1–7 选择，按 C 或 Esc 关闭', 640, 196);
+    let y = 228;
     for (const [key, r] of Object.entries(RECIPES)) {
       const afford = Object.entries(r.cost).every(([k, v]) => (state.inv[k] || 0) >= v);
       ctx.fillStyle = afford ? PALETTE.hudText : '#8a8a7a';
@@ -98,12 +100,12 @@ export function drawHud(ctx, state, screen, best) {
       ctx.fillStyle = PALETTE.hudMuted;
       ctx.font = `13px ${FONT}`;
       ctx.fillText(r.blurb, 430, y + 20);
-      y += 56;
+      y += 44;
     }
     ctx.fillStyle = '#ffe9a8';
     ctx.font = `14px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('取舍：浆果生吃 +14，烤熟 +30；纤维做绷带回血，或做火把保命', 640, 530);
+    ctx.fillText('取舍：浆果生吃 +14，烤熟 +30；纤维做绷带回血，或做火把保命', 640, 556);
   }
   if (screen === 'title') drawTitle(ctx, state, best);
   if (screen === 'paused') drawPaused(ctx);
@@ -111,7 +113,7 @@ export function drawHud(ctx, state, screen, best) {
 }
 
 export function itemIcon(key) {
-  return { wood: '🪵', stone: '🪨', fiber: '🌾', berry: '🫐', bandage: '🩹', torch: '🔥', ember: '✨' }[key] || '•';
+  return { wood: '🪵', stone: '🪨', fiber: '🌾', berry: '🫐', bandage: '🩹', torch: '🔥', ember: '✨', core: '🔮' }[key] || '•';
 }
 
 function drawTitle(ctx, state, best) {
@@ -126,15 +128,18 @@ function drawTitle(ctx, state, best) {
   ctx.fillText('FOG ISLE — 白天采集，夜晚守火', 640, 296);
   ctx.font = `17px ${FONT}`;
   ctx.fillStyle = PALETTE.hudMuted;
-  ctx.fillText('WASD 移动 · 鼠标瞄准，点击攻击 / 采集 · E 吃浆果 · 1–5 合成建造', 640, 340);
+  ctx.fillText('WASD 移动 · 鼠标瞄准，点击攻击 / 采集 · E 吃浆果 · 1–7 合成建造', 640, 340);
   ctx.fillText('营火的光圈是夜晚唯一的安全区；雾行者怕火，怕尖刺，不怕你。', 640, 370);
   ctx.fillStyle = '#ffe9a8';
+  ctx.font = `bold 18px ${FONT}`;
+  ctx.fillText('目标：击杀雾行者夺取雾核，集齐 5 颗点亮灯塔，雾散即胜。', 640, 402);
+  ctx.fillStyle = '#ffe9a8';
   ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText('按 空格 或 点击 开始', 640, 430);
+  ctx.fillText('按 空格 或 点击 开始', 640, 452);
   if (best > 0) {
     ctx.fillStyle = PALETTE.hudMuted;
     ctx.font = `15px ${FONT}`;
-    ctx.fillText(`最好成绩：存活 ${best} 天`, 640, 466);
+    ctx.fillText(`最好成绩：存活 ${best} 天`, 640, 488);
   }
 }
 
@@ -151,12 +156,13 @@ function drawPaused(ctx) {
 }
 
 function drawOver(ctx, state, best) {
-  ctx.fillStyle = 'rgba(20, 6, 8, 0.72)';
+  const won = state.won;
+  ctx.fillStyle = won ? 'rgba(20, 18, 6, 0.72)' : 'rgba(20, 6, 8, 0.72)';
   ctx.fillRect(0, 0, 1280, 720);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ff8a7a';
+  ctx.fillStyle = won ? '#ffd23c' : '#ff8a7a';
   ctx.font = `bold 52px ${FONT}`;
-  ctx.fillText('雾吞没了你', 640, 270);
+  ctx.fillText(won ? '雾散了，你赢了' : '雾吞没了你', 640, 270);
   ctx.fillStyle = PALETTE.hudText;
   ctx.font = `21px ${FONT}`;
   ctx.fillText(`存活 ${state.dayNight.day} 天 · 击杀 ${state.kills} · 采集 ${state.gathered} · 建造 ${state.built}`, 640, 322);

@@ -12,6 +12,7 @@ export function createPlayer(x, y) {
     moving: false,
     hasSpear: false,
     hasTorch: false,
+    hasArmor: false,
     attackCooldown: 0,
     gatherProgress: 0,
     gatherTarget: null,

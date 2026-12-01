@@ -39,6 +39,16 @@ function putWisp(world, dx, dy) {
   });
 }
 
+function putHound(world, dx, dy) {
+  const p = world.player;
+  world.creatures.push({
+    kind: 'hound',
+    x: p.x + dx, y: p.y + dy,
+    hp: 30, radius: 13, speed: 205,
+    kx: 0, ky: 0, flash: 0, attackCooldown: 0, wobble: 0.7,
+  });
+}
+
 export function stageShot(name, world) {
   // Stage the scene on top of a fresh island.
   world.dayNight.timeOfDay = 0.3;
@@ -73,6 +83,7 @@ export function stageShot(name, world) {
     putStalker(world, 380, 120);
     putStalker(world, -260, 220);
     putWisp(world, 240, 180);
+    putHound(world, -300, -100);
     world.message = '夜晚：雾行者来了！待在火光里。';
     world.messageTimer = 99;
   } else if (name === 'craft') {
@@ -100,12 +111,18 @@ export function stageShot(name, world) {
     armPlayer(world, { spear: true, torch: true, hp: 46, hunger: 38, kills: 7, gathered: 24 });
     p.facing = 0.2;
     p.swing = 0.6;
+    p.hasArmor = true;
+    world.inv.core = 4;
     placeBuild(world, 'campfire');
     world.builds[0].x = p.x - 70;
     world.builds[0].y = p.y + 60;
+    placeBuild(world, 'beacon');
+    world.builds[1].x = p.x + 190;
+    world.builds[1].y = p.y - 90;
     putStalker(world, 120, -30, 18); // almost dead, one swing from done
     putStalker(world, 380, 160);
     putWisp(world, -220, -140);
+    putHound(world, 300, 60);
     world.floaters.push({ x: p.x + 120, y: p.y - 50, text: '-34', t: 99, hurt: true });
     world.message = '黎明：第 3 天，最后一只雾行者！';
     world.messageTimer = 99;
@@ -126,7 +143,7 @@ export function stageShot(name, world) {
     world.builds[2].y = p.y - 20;
     putStalker(world, 430, -190);
     putWisp(world, -300, 150);
-    world.message = '第 1 天白天：采集木材与浆果，入夜前建好营火。';
+    world.message = '目标：夺取 5 颗雾核，点亮灯塔。白天采集，夜晚守火。';
     world.messageTimer = 99;
   }
   // Centre the camera on the staged player at once (no easing in a still).

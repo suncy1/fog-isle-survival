@@ -17,6 +17,9 @@ export function createCreature(kind, x, y) {
   if (kind === 'stalker') {
     return { ...base, hp: CREATURE.stalkerHp, radius: CREATURE.stalkerRadius, speed: CREATURE.stalkerSpeed };
   }
+  if (kind === 'hound') {
+    return { ...base, hp: CREATURE.houndHp, radius: CREATURE.houndRadius, speed: CREATURE.houndSpeed };
+  }
   return { ...base, hp: CREATURE.wispHp, radius: 15, speed: CREATURE.wispSpeed };
 }
 
@@ -40,6 +43,7 @@ export function spawnEdgeCreature(state, kind) {
 function inFirelight(state, x, y) {
   for (const b of state.builds) {
     if (b.kind === 'campfire' && Math.hypot(b.x - x, b.y - y) < 170) return true;
+    if (b.kind === 'beacon' && Math.hypot(b.x - x, b.y - y) < 260) return true;
   }
   return false;
 }
@@ -78,7 +82,8 @@ export function updateCreature(state, c, dt, night) {
 
   // Bite when close.
   if (dist < c.radius + 20 && c.attackCooldown <= 0 && p.invulnerable <= 0) {
-    const dmg = c.kind === 'stalker' ? CREATURE.stalkerDamage : CREATURE.wispDamage;
+    let dmg = c.kind === 'stalker' ? CREATURE.stalkerDamage : c.kind === 'hound' ? CREATURE.houndDamage : CREATURE.wispDamage;
+    if (p.hasArmor) dmg = Math.ceil(dmg / 2);
     p.hp -= dmg;
     p.invulnerable = 0.9;
     c.attackCooldown = 1.1;
@@ -92,6 +97,7 @@ export function creatureDrops(state, c) {
   state.kills += 1;
   if (c.kind === 'stalker') {
     state.inv.ember += 1;
-    state.floaters.push({ x: c.x, y: c.y - 20, text: '+1 余烬', t: 1.2 });
+    state.inv.core += 1;
+    state.floaters.push({ x: c.x, y: c.y - 20, text: '+1 余烬 · +1 雾核', t: 1.2 });
   }
 }

@@ -7,7 +7,7 @@
 // window.__shotReady for a screenshot.
 import { STEP, BEST_KEY } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, resetWorld, stepWorld, placeBuild, setMessage, EVENT_HURT, EVENT_OVER, EVENT_KILL } from './world.js';
+import { createWorld, resetWorld, stepWorld, placeBuild, setMessage, EVENT_HURT, EVENT_OVER, EVENT_KILL, EVENT_WIN } from './world.js';
 import { createInput, ACTION_CONFIRM, ACTION_PAUSE, ACTION_DASH, ACTION_EAT, ACTION_ROAST, ACTION_USE_BANDAGE, ACTION_CRAFT_MENU } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
@@ -76,13 +76,15 @@ function runGame() {
     announce('Playing Fog Isle. Gather by day, guard the fire by night.');
   }
 
-  function endGame() {
+  function endGame(won) {
     screen = SCREEN_OVER;
     if (world.dayNight.day > best) {
       best = world.dayNight.day;
       saveBest(best);
     }
-    announce(`Game over. Survived ${world.dayNight.day} days, ${world.kills} kills. Best ${best}.`);
+    announce(won
+      ? `Victory! The beacon is lit and the fog lifts. Survived ${world.dayNight.day} days, ${world.kills} kills. Best ${best}.`
+      : `Game over. Survived ${world.dayNight.day} days, ${world.kills} kills. Best ${best}.`);
   }
 
   function doCraft(key) {
@@ -92,9 +94,9 @@ function runGame() {
       playCraft();
       return;
     }
-    if (key === 'campfire' || key === 'spike') {
+    if (key === 'campfire' || key === 'spike' || key === 'beacon') {
       placeBuild(world, key);
-      setMessage(world, key === 'campfire' ? '营火点起来了！夜晚待在光圈里' : '尖刺栅栏立好了');
+      setMessage(world, key === 'campfire' ? '营火点起来了！夜晚待在光圈里' : key === 'beacon' ? '灯塔点亮了！雾开始散了……' : '尖刺栅栏立好了');
       playCraft();
     }
   }
@@ -121,7 +123,7 @@ function runGame() {
     }
     const craftKey = input.takeCraftKey();
     if (craftKey) {
-      const map = { 1: 'campfire', 2: 'spear', 3: 'bandage', 4: 'torch', 5: 'spike' };
+      const map = { 1: 'campfire', 2: 'spear', 3: 'bandage', 4: 'torch', 5: 'spike', 6: 'armor', 7: 'beacon' };
       if (map[craftKey]) doCraft(map[craftKey]);
       return;
     }
@@ -162,7 +164,8 @@ function runGame() {
     const events = stepWorld(world, STEP, ctl);
     if (events & EVENT_HURT) playHurt();
     if (events & EVENT_KILL) playKill();
-    if (events & EVENT_OVER) endGame();
+    if (events & EVENT_WIN) endGame(true);
+    else if (events & EVENT_OVER) endGame(false);
   }
 
   function frame(now) {

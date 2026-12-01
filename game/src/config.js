@@ -35,6 +35,10 @@ export const CREATURE = {
   wispSpeed: 165,
   wispDamage: 7,
   wispRadius: 11,
+  houndHp: 30,
+  houndSpeed: 205,
+  houndDamage: 8,
+  houndRadius: 13,
 };
 
 export const NODE = {
@@ -51,6 +55,8 @@ export const RECIPES = {
   bandage: { label: '绷带', cost: { fiber: 2 }, key: '3', blurb: '立刻回血 35' },
   torch: { label: '火把', cost: { wood: 1, fiber: 1 }, key: '4', blurb: '移动光源，夜晚保命' },
   spike: { label: '尖刺栅栏', cost: { wood: 3 }, key: '5', blurb: '挡住雾行者，扎伤它们' },
+  armor: { label: '木甲', cost: { wood: 3, fiber: 2 }, key: '6', blurb: '穿上后受到的伤害减半' },
+  beacon: { label: '灯塔', cost: { wood: 6, core: 5 }, key: '7', blurb: '点亮灯塔，驱散迷雾，赢得生存' },
 };
 
 export const PALETTE = {

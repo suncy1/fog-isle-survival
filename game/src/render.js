@@ -70,6 +70,10 @@ function drawWorld(ctx, state, light) {
   const x0 = Math.max(0, Math.floor(cam.x / 80) * 80);
   const y0 = Math.max(0, Math.floor(cam.y / 80) * 80);
   ctx.save();
+  // Screen shake on hurt: a quick jolt, gone in a third of a second.
+  if (state.shake > 0) {
+    ctx.translate(Math.sin(state.elapsed * 91) * state.shake * 0.6, Math.cos(state.elapsed * 113) * state.shake * 0.6);
+  }
   ctx.translate(-cam.x, -cam.y);
   // Ground.
   for (let y = y0; y < cam.y + 720 + 80 && y < WORLD.height; y += 80) {
@@ -117,9 +121,10 @@ function drawWorld(ctx, state, light) {
     if (n.hp <= 0) continue;
     drawNode(ctx, n, light);
   }
-  // Builds: campfire first (under the player), then spikes.
+  // Builds: campfire and beacon first (under the player), then spikes.
   for (const b of state.builds) {
     if (b.kind === 'campfire') drawCampfire(ctx, b, state.elapsed);
+    if (b.kind === 'beacon') drawBeacon(ctx, b, state.elapsed);
   }
   // Creatures.
   for (const c of state.creatures) drawCreature(ctx, c, state.elapsed);
@@ -266,6 +271,37 @@ function drawCampfire(ctx, b, t) {
   ctx.restore();
 }
 
+function drawBeacon(ctx, b, t) {
+  const pulse = 1 + Math.sin(t * 3 + b.flicker) * 0.08;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  // Halo on the ground.
+  const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 60);
+  glow.addColorStop(0, 'rgba(255, 220, 90, 0.4)');
+  glow.addColorStop(1, 'rgba(255, 220, 90, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2); ctx.fill();
+  // Stone base, timber pole, bright lamp.
+  ctx.fillStyle = '#7a7d84';
+  for (let i = 0; i < 5; i += 1) {
+    const a = (i / 5) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * 15, Math.sin(a) * 9, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#5a3a22';
+  ctx.fillRect(-4, -52, 8, 52);
+  ctx.fillStyle = '#8a6b3f';
+  ctx.fillRect(-10, -56, 20, 6);
+  const lamp = ctx.createRadialGradient(0, -64, 2, 0, -64, 20 * pulse);
+  lamp.addColorStop(0, 'rgba(255, 246, 180, 0.95)');
+  lamp.addColorStop(0.5, 'rgba(255, 210, 60, 0.6)');
+  lamp.addColorStop(1, 'rgba(255, 210, 60, 0)');
+  ctx.fillStyle = lamp;
+  ctx.beginPath(); ctx.arc(0, -64, 20 * pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff6b4';
+  ctx.beginPath(); ctx.arc(0, -64, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 function drawSpike(ctx, b) {
   ctx.save();
   ctx.translate(b.x, b.y);
@@ -303,6 +339,21 @@ function drawCreature(ctx, c, t) {
     ctx.fillStyle = PALETTE.stalkerEye;
     ctx.beginPath(); ctx.arc(-6, -8 + bob, 3.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(6, -8 + bob, 3.5, 0, Math.PI * 2); ctx.fill();
+  } else if (c.kind === 'hound') {
+    // Mist Hound: low, fast, four legs and a tail, amber eyes.
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = c.flash > 0 ? '#ffffff' : '#5a4a8a';
+    ctx.beginPath(); ctx.ellipse(0, 2 + bob * 0.4, 16, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(13, -6 + bob * 0.4, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, -12 + bob * 0.4); ctx.lineTo(10, -20 + bob * 0.4); ctx.lineTo(14, -12 + bob * 0.4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(15, -12 + bob * 0.4); ctx.lineTo(18, -19 + bob * 0.4); ctx.lineTo(20, -11 + bob * 0.4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = c.flash > 0 ? '#ffffff' : '#5a4a8a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.quadraticCurveTo(-22, -8 + bob, -20, -14 + bob); ctx.stroke();
+    ctx.fillStyle = '#ffb347';
+    ctx.beginPath(); ctx.arc(15, -7 + bob * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -7 + bob * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.globalAlpha = 0.85;
     // Fading tail behind the wisp.
@@ -320,7 +371,7 @@ function drawCreature(ctx, c, t) {
   }
   ctx.globalAlpha = 1;
   // HP pips.
-  const max = c.kind === 'stalker' ? 55 : 22;
+  const max = c.kind === 'stalker' ? 55 : c.kind === 'hound' ? 30 : 22;
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fillRect(-16, -34, 32, 4);
   ctx.fillStyle = '#ff6b5e';
@@ -356,6 +407,15 @@ function drawPlayer(ctx, state) {
   ctx.beginPath(); ctx.arc(0, 2 + bob * 0.3, 14, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#5a2e18';
   ctx.fillRect(-12, 4 + bob * 0.3, 24, 3.5);
+  // Wooden armor: shoulder plates.
+  if (p.hasArmor) {
+    ctx.fillStyle = '#8a8d94';
+    ctx.beginPath(); ctx.arc(-11, -4 + bob * 0.3, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -4 + bob * 0.3, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b6e75';
+    ctx.beginPath(); ctx.arc(-11, -5 + bob * 0.3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -5 + bob * 0.3, 3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.fillStyle = '#f2c9a0';
   ctx.beginPath(); ctx.arc(0, -8 + bob * 0.3, 10, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#7a5230';
@@ -424,15 +484,16 @@ function drawLighting(ctx, state, light) {
   ctx.globalCompositeOperation = 'lighter';
   const cam = state.camera;
   for (const b of state.builds) {
-    if (b.kind !== 'campfire') continue;
+    if (b.kind !== 'campfire' && b.kind !== 'beacon') continue;
     const sx = b.x - cam.x;
     const sy = b.y - cam.y;
-    const g = ctx.createRadialGradient(sx, sy, 10, sx, sy, 185);
-    g.addColorStop(0, 'rgba(255, 170, 60, 0.55)');
-    g.addColorStop(0.5, 'rgba(255, 140, 50, 0.22)');
+    const r = b.kind === 'beacon' ? 260 : 185;
+    const g = ctx.createRadialGradient(sx, sy, 10, sx, sy, r);
+    g.addColorStop(0, b.kind === 'beacon' ? 'rgba(255, 220, 90, 0.6)' : 'rgba(255, 170, 60, 0.55)');
+    g.addColorStop(0.5, b.kind === 'beacon' ? 'rgba(255, 210, 60, 0.25)' : 'rgba(255, 140, 50, 0.22)');
     g.addColorStop(1, 'rgba(255, 140, 50, 0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(sx, sy, 185, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
   }
   if (state.player.hasTorch) {
     const sx = state.player.x - cam.x;
